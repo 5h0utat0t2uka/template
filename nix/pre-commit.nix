@@ -75,7 +75,8 @@ let
         enable = true;
         name = "semgrep";
         package = pkgs.semgrep;
-        entry = "${package}/bin/semgrep --config=p/default --config=p/typescript --config=p/javascript --config=p/react --metrics=off --error";
+        # Explicit "scan" preserves -- for paths starting with a dash.
+        entry = "${package}/bin/semgrep scan --config=p/default --config=p/typescript --config=p/javascript --config=p/react --metrics=off --error";
         args = if allFiles then [ "--" ] else [ "." ];
         pass_filenames = allFiles;
         require_serial = true;

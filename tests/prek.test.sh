@@ -17,9 +17,21 @@ EOF
 
 git init -q "$tmp/repo"
 cd "$tmp/repo"
-printf '%s\n' PREK_FIXTURE_1234567890 > 'tracked marker.txt'
+printf '%s\n' PREK_FIXTURE_1234567890 > '-tracked marker.txt'
 printf '%s\n' '<<<<<<< HEAD' > conflict.txt
 dd if=/dev/zero of=large.bin bs=1024 count=501 2>/dev/null
+printf 'true\n' > example.nix
+mkdir -p .github/workflows
+cat > .github/workflows/test.yml <<'EOF'
+name: Test
+on: push
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo ok
+EOF
 git add .
 git -c user.name=Test -c user.email=test@example.invalid -c commit.gpgSign=false commit -qm fixtures
 
@@ -33,13 +45,14 @@ expect_finding() {
 }
 
 # No staged files and no merge in progress.
-expect_finding betterleaks 'tracked marker.txt'
+expect_finding betterleaks '-tracked marker.txt'
 expect_finding check-merge-conflicts conflict.txt
 expect_finding check-added-large-files large.bin
 
 # Leave the same violations untracked and fix the working copies only.
-for file in 'tracked marker.txt' conflict.txt large.bin; do
-  mv "$file" "untracked-$file"
+for file in '-tracked marker.txt' conflict.txt large.bin; do
+  mv -- "$file" "untracked-$file"
   printf 'clean\n' > "$file"
 done
-"$prek" betterleaks check-merge-conflicts check-added-large-files
+printf 'invalid: [\n' > .github/workflows/untracked.yml
+"$prek" betterleaks check-merge-conflicts check-added-large-files detect-private-keys nixfmt zizmor
