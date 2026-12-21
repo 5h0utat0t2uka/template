@@ -79,12 +79,20 @@ let
         name = "betterleaks";
         package = pkgs.betterleaks;
         entry = "${package}/bin/betterleaks";
-        args = [
-          "dir"
-          "--redact"
-          "--verbose"
-          "--"
-        ];
+        args =
+          if pkgs.lib.versionAtLeast package.version "2.0.0" then
+            [
+              "fs"
+              "--redact"
+              "--"
+            ]
+          else
+            [
+              "dir"
+              "--redact"
+              "--verbose"
+              "--"
+            ];
       };
       semgrep = rec {
         enable = true;
