@@ -76,9 +76,14 @@ cd REPO
 | Command | Description |
 |:---|:---|
 | `just runtime` | `package.json` の指定に従って `nix/runtimes.lock.json` を再生成する |
-| `just prek` | pre-commit フックをローカルで `--all-files` 付きで実行する |
+| `just prek` | Git が追跡する全ファイルを対象に、各フックを実行する |
 
-Betterleaks, Semgrep, zizmor などの [pre-commit フック](../nix/pre-commit.nix) は、ローカルのコミット時に prek を実行  
+[`just prek`](../nix/pre-commit.nix) は、ステージの有無にかかわらず、追跡ファイルの作業ツリー上の内容を検査する。
+未追跡ファイルと過去のコミットは対象外。各フックのファイル種別やパスの条件は適用される。
+
+- Betterleaks は通常のコミット時にはステージ済みの差分を、`just prek` では追跡ファイルの内容全体を検査する。
+- `just prek` では、既存ファイルのサイズ制限（500 KiB）と、マージ中以外の競合マーカーも検査する。
+- Semgrep と zizmor には、`just prek` の実行時に対象ファイルのパスを渡す。
 
 ## 3. `node`, `pnpm`バージョンの明示
 ランタイムとパッケージマネージャのバージョンは `package.json` で固定する  
