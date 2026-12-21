@@ -35,8 +35,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git ls-files --error-unmatch -- nix/runtimes.lock.json
           nix run .#update-runtimes
-          git diff --exit-code nix/runtimes.lock.json
+          git diff --exit-code -- nix/runtimes.lock.json
 
       - name: Install dependencies
         run: nix develop .#ci -c pnpm install --frozen-lockfile
