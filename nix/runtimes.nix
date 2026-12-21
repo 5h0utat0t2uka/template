@@ -8,14 +8,15 @@ let
   nodeVersion = manifest.devEngines.runtime.version;
   pnpmVersion = manifest.devEngines.packageManager.version;
 
-  lockedSrc = name: version:
+  lockedSrc =
+    name: version:
     let
       entry = lock.${name};
       platform =
         entry.platforms.${system} or (throw "No ${name} entry for ${system} in runtimes.lock.json");
     in
     if entry.version != version then
-      throw "${name}: package.json specifies ${version}, but runtimes.lock.json has ${entry.version}. Run 'nix run .#update-runtimes'."
+      throw "${name}: package.json specifies ${version}, but runtimes.lock.json has ${entry.version}. Run 'just runtime' or 'nix run .#update-runtimes'."
     else
       pkgs.fetchurl { inherit (platform) url hash; };
 
