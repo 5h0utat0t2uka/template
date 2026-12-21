@@ -1,5 +1,23 @@
+# Dependencies
 node_modules
+.pnpm-store
+
+# Local and decrypted environment files
+.env
+.env.*
+!.env.example
+.dec.env
+.dec.*.env
+
+# Nix
 .direnv
+/result
+/result-*
+
+# Scaffolding and Git hooks
 .scaffold.*
 .pre-commit-config.yaml
-.env
+
+# OS files and logs
+.DS_Store
+*.log
