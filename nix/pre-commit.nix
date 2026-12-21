@@ -1,4 +1,10 @@
-{ pkgs, git-hooks, system, runtimes, src }:
+{
+  pkgs,
+  git-hooks,
+  system,
+  runtimes,
+  src,
+}:
 
 let
   # Prek selects staged files at commit time and tracked files with --all-files.
@@ -13,11 +19,18 @@ let
       };
       check-merge-conflicts = {
         enable = true;
-        args = [ "--assume-in-merge" "--" ];
+        args = [
+          "--assume-in-merge"
+          "--"
+        ];
       };
       check-added-large-files = {
         enable = true;
-        args = [ "--maxkb=500" "--enforce-all" "--" ];
+        args = [
+          "--maxkb=500"
+          "--enforce-all"
+          "--"
+        ];
       };
       nixfmt = {
         enable = true;
@@ -66,7 +79,12 @@ let
         name = "betterleaks";
         package = pkgs.betterleaks;
         entry = "${package}/bin/betterleaks";
-        args = [ "dir" "--redact" "--verbose" "--" ];
+        args = [
+          "dir"
+          "--redact"
+          "--verbose"
+          "--"
+        ];
       };
       semgrep = rec {
         enable = true;
@@ -91,11 +109,15 @@ in
   prek = pkgs.writeShellApplication {
     name = "prek";
     runtimeInputs = [ preCommit.config.gitPackage ] ++ preCommit.enabledPackages;
-    text = let
-      configDir = pkgs.linkFarm "prek-config" { ".pre-commit-config.yaml" = preCommit.config.configFile; };
-    in ''
-      exec ${pkgs.lib.getExe preCommit.config.package} run \
-        --config ${configDir}/.pre-commit-config.yaml --all-files "$@"
-    '';
+    text =
+      let
+        configDir = pkgs.linkFarm "prek-config" {
+          ".pre-commit-config.yaml" = preCommit.config.configFile;
+        };
+      in
+      ''
+        exec ${pkgs.lib.getExe preCommit.config.package} run \
+          --config ${configDir}/.pre-commit-config.yaml --all-files "$@"
+      '';
   };
 }

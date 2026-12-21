@@ -36,18 +36,10 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
 
-      - name: Verify the initial runtime lock
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          nix shell --inputs-from . nixpkgs#just -c just runtime
-          git diff --exit-code -- nix/runtimes.lock.json
-
-      - name: Test tracked files
+      - name: Test staged and tracked files
         run: bash tests/prek.test.sh
 
-      - name: Review formatting of the tracked Nix sources
-        if: always()
+      - name: Check the template with the default development shell
         run: |
-          nix fmt flake.nix nix/*.nix
-          git diff -- flake.nix nix/*.nix
+          nix develop -c just prek
+          git diff --exit-code

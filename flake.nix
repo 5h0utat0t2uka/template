@@ -7,56 +7,73 @@
     git-hooks.url = "github:cachix/git-hooks.nix";
   };
 
-  outputs = { nixpkgs, flake-utils, git-hooks, ... }: flake-utils.lib.eachDefaultSystem (system:
-    let
-      pkgs = import nixpkgs { inherit system; };
-      runtimes = import ./nix/runtimes.nix { inherit pkgs system; };
-      preCommit = import ./nix/pre-commit.nix { inherit pkgs git-hooks system runtimes; src = ./.; };
-      createProject = import ./nix/create-project.nix { inherit pkgs; };
-      scaffoldApp = import ./nix/scaffold-app.nix { inherit pkgs runtimes; };
-    in
+  outputs =
     {
-      formatter = pkgs.nixfmt;
-      checks = {
-        semgrep-package = pkgs.semgrep;
-      };
-      packages = {
-        update-runtimes = runtimes.update-runtimes;
-        prek = preCommit.prek;
-        create-project = createProject;
-        scaffold-app = scaffoldApp;
-      };
-      apps = {
-        create-project = {
-          type = "app";
-          program = "${createProject}/bin/create-project";
+      nixpkgs,
+      flake-utils,
+      git-hooks,
+      ...
+    }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+        runtimes = import ./nix/runtimes.nix { inherit pkgs system; };
+        preCommit = import ./nix/pre-commit.nix {
+          inherit
+            pkgs
+            git-hooks
+            system
+            runtimes
+            ;
+          src = ./.;
         };
-        scaffold-app = {
-          type = "app";
-          program = "${scaffoldApp}/bin/scaffold-app";
+        createProject = import ./nix/create-project.nix { inherit pkgs; };
+        scaffoldApp = import ./nix/scaffold-app.nix { inherit pkgs runtimes; };
+      in
+      {
+        formatter = pkgs.nixfmt;
+        checks = {
+          semgrep-package = pkgs.semgrep;
         };
-      };
-      devShells.default = pkgs.mkShell {
-        packages = [
-          runtimes.nodejs
-          runtimes.pnpm
-          pkgs.age
-          pkgs.just
-          pkgs.sops
-          pkgs.typescript-language-server
-        ] ++ preCommit.enabledPackages;
-        shellHook = ''
-          ${preCommit.shellHook}
-          echo "node: $(node -v)"
-          echo "pnpm: $(pnpm -v)"
-        '';
-      };
-      devShells.ci = pkgs.mkShell {
-        packages = [
-          runtimes.nodejs
-          runtimes.pnpm
-        ];
-      };
-    }
-  );
+        packages = {
+          update-runtimes = runtimes.update-runtimes;
+          prek = preCommit.prek;
+          create-project = createProject;
+          scaffold-app = scaffoldApp;
+        };
+        apps = {
+          create-project = {
+            type = "app";
+            program = "${createProject}/bin/create-project";
+          };
+          scaffold-app = {
+            type = "app";
+            program = "${scaffoldApp}/bin/scaffold-app";
+          };
+        };
+        devShells.default = pkgs.mkShell {
+          packages = [
+            runtimes.nodejs
+            runtimes.pnpm
+            pkgs.age
+            pkgs.just
+            pkgs.sops
+            pkgs.typescript-language-server
+          ]
+          ++ preCommit.enabledPackages;
+          shellHook = ''
+            ${preCommit.shellHook}
+            echo "node: $(node -v)"
+            echo "pnpm: $(pnpm -v)"
+          '';
+        };
+        devShells.ci = pkgs.mkShell {
+          packages = [
+            runtimes.nodejs
+            runtimes.pnpm
+          ];
+        };
+      }
+    );
 }

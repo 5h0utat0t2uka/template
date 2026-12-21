@@ -78,89 +78,33 @@ cd REPO
 | `just runtime` | `package.json` の指定に従って `nix/runtimes.lock.json` を再生成する |
 | `just prek` | Git が追跡する全ファイルを対象に、各フックを実行する |
 
-[`just prek`](../nix/pre-commit.nix) は、ステージの有無にかかわらず、追跡ファイルの作業ツリー上の内容を検査する。
-未追跡ファイルと過去のコミットは対象外。各フックのファイル種別やパスの条件は適用される。
+[`git commit` と `just prek` は同じフック設定を使う](../nix/pre-commit.nix)。各フックのファイル種別とパスの条件はどちらにも適用される。
 
-- Betterleaks は通常のコミット時にはステージ済みの差分を、`just prek` では追跡ファイルの内容全体を検査する。
-- `just prek` では、既存ファイルのサイズ制限（500 KiB）と、マージ中以外の競合マーカーも検査する。
-- Semgrep と zizmor には、`just prek` の実行時に対象ファイルのパスを渡す。
+- `git commit` はステージした変更ファイルを検査する。一部だけをステージした場合も、コミットに含まれるファイルの内容全体を検査する。
+- `just prek` は追跡中の全ファイルを検査する。未ステージの変更を含む作業ツリーの内容が対象で、未追跡ファイルや過去のコミットは含まれない。
 
-## 3. `node`, `pnpm`バージョンの明示
-ランタイムとパッケージマネージャのバージョンは `package.json` で固定する  
-``` json
-{
-  "engines": {
-    "node": "26.x",
-    "pnpm": "12.x"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "26.13.0",
-      "onFail": "warn"
-    },
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.17.0",
-      "onFail": "download"
-    }
-  },
-}
-```
+## 3. 開発環境の読み込み
 
-## 4. `.envrc`を作成
-これにより `nix/runtimes.lock.json` が存在しない場合、もしくは `package.json` の `devEngines` のバージョンがロックファイルと異なる場合に、自動でハッシュの取得・計算を行いランタイムとパッケージマネージャが更新される  
-``` sh
-cat > .envrc <<'EOF'
-watch_dir nix
-watch_file package.json
-watch_file pnpm-lock.yaml
-watch_file pnpm-workspace.yaml
+[direnv](https://direnv.net/docs/hook.html) のシェル連携を設定し、初回は [`.envrc`](../.envrc) の内容を確認してから許可する。
 
-needs_update=true
-if [[ -f nix/runtimes.lock.json ]]; then
-  runtimes_locked="$(nix eval --impure --expr '
-    let
-      engines = (builtins.fromJSON (builtins.readFile ./package.json)).devEngines;
-      lock = builtins.fromJSON (builtins.readFile ./nix/runtimes.lock.json);
-    in
-      engines.runtime.version == lock.node.version
-      && engines.packageManager.version == lock.pnpm.version
-  ')" || {
-    log_error "Failed to validate runtimes.lock.json"
-    exit 1
-  }
-  [[ "$runtimes_locked" == true ]] && needs_update=false
-fi
-if [[ "$needs_update" == true ]]; then
-  log_status "Updating nix/runtimes.lock.json"
-  if ! nix run .#update-runtimes; then
-    log_error "Failed to update-runtimes"
-    exit 1
-  fi
-fi
-
-use flake
-EOF
-```
-
-## 5. `.envrc`の許可
-`nix/runtimes.lock.json` を生成  
-``` sh
-just runtime
-```
-
-`nix/runtimes.lock.json` をインデックスに追加  
-``` sh
-git add -N nix/runtimes.lock.json
-```
-
-`.envrc`を許可  
-``` sh
+```sh
 direnv allow
 ```
 
-## 6. スキャフォールド  
+[`nix/runtimes.lock.json`](../nix/runtimes.lock.json) はテンプレートに含まれる。`.envrc` はファイルの変更を監視して開発環境を読み込む。ロックファイルの自動更新は行わない。
+
+## 4. Node.js・pnpm のバージョン変更時のみ
+
+[`package.json`](../package.json) の `devEngines.runtime.version` または `devEngines.packageManager.version` を変更したら、次のコマンドでロックファイルを再生成する。
+
+```sh
+just runtime
+```
+
+バージョン不一致で開発環境を読み込めず `just` が使えない場合は、同じ処理を `nix run .#update-runtimes` で実行できる。
+差分を確認し、`package.json` と `nix/runtimes.lock.json` を一緒にコミットする。
+
+## 5. スキャフォールド
 各フレームワークはディレクトリ内に既存のファイルがある場合停止するため、プロジェクト内に一時ディレクトリを作成し、その直下に元のプロジェクト名で生成する  
 その後、生成された内容を調整して元のプロジェクトに取り込む  
 ``` sh
@@ -178,7 +122,7 @@ Next.js は標準の対話で構成を選択し、生成先の一時ディレク
 > 一時ディレクトリは `.scaffold.XXXXXX/template` のような名前で作成  
 > スクリプトの内容は [`nix/scaffold-app.nix`](../nix/scaffold-app.nix)  
 
-## 7. リモートに反映  
+## 6. リモートに反映
 - `dev`にコミットしてプッシュ  
 ``` sh
 git add .
