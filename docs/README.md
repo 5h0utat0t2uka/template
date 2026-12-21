@@ -75,6 +75,7 @@ cd REPO
 
 | Command | Description |
 |:---|:---|
+| `just dev` | SOPS で `.enc.env` を復号し、環境変数を渡して `pnpm dev` を実行する |
 | `just runtime` | `package.json` の指定に従って `nix/runtimes.lock.json` を再生成する |
 | `just prek` | Git が追跡する全ファイルを対象に、各フックを実行する |
 
@@ -121,6 +122,12 @@ Next.js は標準の対話で構成を選択し、生成先の一時ディレク
 > [!TIP]
 > 一時ディレクトリは `.scaffold.XXXXXX/template` のような名前で作成  
 > スクリプトの内容は [`nix/scaffold-app.nix`](../nix/scaffold-app.nix)  
+
+### 開発サーバーの起動
+
+`package.json` に `dev` スクリプトを取り込んだら、[`.sops.yaml`](../.sops.yaml) の age 公開鍵を確認し、[`.env.example`](../.env.example) の手順で `.enc.env` を作成する。
+対応する秘密鍵を使える環境で `just dev` を実行すると、復号したファイルをディスクに書き出さずに起動できる。
+Git には暗号化済みの `.enc.env` をコミットする。
 
 ## 6. リモートに反映
 - `dev`にコミットしてプッシュ  
